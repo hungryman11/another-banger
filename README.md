@@ -1,4 +1,4 @@
-# GrooveBreakdown — Voice-first Producer Coach
+# Another Banger — Voice-first Producer Coach
 
 Twilio Voice AI Hackathon MVP for Isaac Emokpaire (registered solo, deadline 26 Jan 2027 02:00 WAT). Concept approved 30 Dec 2026. **Not submitted yet.**
 
