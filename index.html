@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrooveBreakdown — Voice-first Producer Coach</title>
+<meta name="description" content="Upload a track or try the built-in Amapiano-style demo. Get a timestamped production breakdown and ask questions by voice.">
+<style>
+:root{--bg:#0d0f14;--card:#171a22;--line:#2a2f3d;--text:#f2f3f7;--muted:#a7adbd;--accent:#ffb02e;--accent2:#35d0ba;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1e08,transparent),var(--bg);color:var(--text)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.02;margin:8px 0}h2{margin:0 0 12px;font-size:20px}h3{margin:14px 0 6px;font-size:16px}
+.lede{color:var(--muted);font-size:17px;max-width:760px;line-height:1.55}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--accent);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:20px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+button{background:var(--accent);color:#171106;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}
+button.secondary{background:#232836;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+input[type=file]{color:var(--muted)}input[type=text]{flex:1;min-width:200px;background:#0f1219;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px}
+canvas{width:100%;height:130px;background:#0f1219;border:1px solid var(--line);border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}@media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#0f1219;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:20px}.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.tag{font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid var(--line);color:var(--accent2);white-space:nowrap}
+.tag.likely{color:var(--accent)}.tag.possible{color:#c792ea}
+li{margin:8px 0;line-height:1.5;color:#e6e8ef}.muted{color:var(--muted);line-height:1.55}.small{font-size:13px}
+.drumgrid{display:grid;grid-template-columns:74px repeat(16,1fr);gap:4px;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
+.cell{height:18px;border-radius:4px;background:#232836}.cell.on{background:var(--accent)}.cell.on2{background:var(--accent2)}
+#chat{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.msg{padding:11px 13px;border-radius:12px;line-height:1.5;background:#0f1219;border:1px solid var(--line)}.msg.you{background:#2a2110;border-color:#4a3a14;align-self:flex-end}
+.chips button{padding:7px 11px;font-size:13px}
+footer{color:var(--muted);margin-top:26px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">Twilio Voice AI Hackathon concept · MVP</span>
+  <h1>GrooveBreakdown</h1>
+  <p class="lede">A voice-first producer coach. Load a track — or use the built-in Amapiano-style demo loop, synthesised in your browser — and get a timestamped production breakdown: groove, kick placement, log-drum movement, harmony, layers and mix choices. Then ask questions by voice or text and hear the answer spoken back.</p>
+  <p class="muted small">Honesty rule: every claim is labelled <span class="tag">detected</span> <span class="tag likely">likely</span> or <span class="tag possible">possible</span>. This tool infers production choices from audio; it cannot know exactly what happened in the studio.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1 · Load audio</h2>
+      <div class="row">
+        <button id="demoBtn">▶ Use built-in demo loop</button>
+        <button id="playBtn" class="secondary" disabled>Play / pause</button>
+      </div>
+      <div class="row">
+        <input type="file" id="fileInput" accept="audio/*">
+      </div>
+      <p class="muted small" id="status">No audio loaded yet. The demo needs no upload and no copyrighted music.</p>
+      <canvas id="wave" width="960" height="260"></canvas>
+      <div class="stats">
+        <div class="stat"><span>Duration</span><b id="stDur">—</b></div>
+        <div class="stat"><span>Tempo est.</span><b id="stBpm">—</b></div>
+        <div class="stat"><span>Key est.</span><b id="stKey">—</b></div>
+        <div class="stat"><span>Energy</span><b id="stEnergy">—</b></div>
+      </div>
+      <h3>Drum grid heuristic <span class="tag possible">possible</span></h3>
+      <p class="muted small">Onset energy folded into one 16-step bar. Bright cells are stronger detected onsets, not a transcription.</p>
+      <div class="drumgrid" id="drumGrid"></div>
+    </section>
+
+    <section class="card">
+      <h2>2 · Ask the coach</h2>
+      <div class="row chips">
+        <button class="secondary chip">Why does the groove feel like that?</button>
+        <button class="secondary chip">What are the log drums doing?</button>
+        <button class="secondary chip">How would I recreate this?</button>
+        <button class="secondary chip">Explain the kick pattern</button>
+      </div>
+      <div id="chat"><div class="msg">Load the demo or a track, then ask me anything about the production. I answer from the analysis, and I will say when something is inference rather than detection.</div></div>
+      <div class="row">
+        <input type="text" id="q" placeholder="Ask about groove, drums, harmony, mix…">
+        <button id="askBtn">Ask</button>
+        <button id="micBtn" class="secondary">🎙 Voice</button>
+      </div>
+      <div class="row">
+        <button id="speakBtn" class="secondary" disabled>🔊 Speak the breakdown</button>
+        <button id="stopSpeakBtn" class="secondary">Stop voice</button>
+      </div>
+      <p class="muted small" id="voiceStatus">Voice uses your browser speech synthesis and, where supported, speech recognition. Typed questions always work.</p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>3 · Production breakdown</h2>
+    <div id="breakdown"><p class="muted">Your timestamped breakdown will appear here after analysis.</p></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Recreation recipe</h2>
+    <div id="recipe"><p class="muted">A step-by-step recipe for recreating the feel will appear here.</p></div>
+  </section>
+
+  <footer>
+    <p><strong>Twilio status:</strong> integration-ready, not yet connected. This deployment includes TwiML webhook stubs (<code>/api/twiml</code>, <code>/api/voice-answer</code>) for a future Twilio Voice number with speech gathering. No Twilio account, number or payment has been created. Browser voice is the live path in this MVP.</p>
+    <p>Built for the Twilio Voice AI Hackathon. Analysis runs locally in your browser; uploaded audio is not sent to a server.</p>
+  </footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let audioCtx=null, buffer=null, source=null, playing=false, startedAt=0, pausedAt=0, analysis=null, isDemo=false;
+
+function ctx(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+String(s).padStart(2,"0");}
+
+// ---------- Demo synthesis: Amapiano-style loop, generated in-browser ----------
+async function makeDemo(){
+  const bpm=112, bars=8, sr=44100, dur=bars*4*60/bpm;
+  const off=new OfflineAudioContext(2, Math.ceil(sr*dur), sr);
+  const master=off.createGain(); master.gain.value=.8;
+  const comp=off.createDynamicsCompressor(); master.connect(comp); comp.connect(off.destination);
+  const beat=60/bpm, step=beat/4;
+  function env(g,t,a,peak,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.001,t+a+dec);}
+  function kick(t){const o=off.createOscillator(),g=off.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(g,t,.002,.9,.22);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3);}
+  function shaker(t,vel){const len=sr*.05,b=off.createBuffer(1,len,sr),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=off.createBufferSource();s.buffer=b;const f=off.createBiquadFilter();f.type="highpass";f.frequency.value=6500;const g=off.createGain();g.gain.value=vel;s.connect(f);f.connect(g);g.connect(master);s.start(t);}
+  function logDrum(t,freq){const o=off.createOscillator(),g=off.createGain();o.type="sine";o.frequency.setValueAtTime(freq*1.6,t);o.frequency.exponentialRampToValueAtTime(freq,t+.09);env(g,t,.004,.75,.34);o.connect(g);g.connect(master);o.start(t);o.stop(t+.45);}
+  function pad(t,freqs,len){freqs.forEach(fr=>{const o=off.createOscillator(),g=off.createGain(),f=off.createBiquadFilter();o.type="triangle";o.frequency.value=fr;f.type="lowpass";f.frequency.value=1400;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.4);g.gain.setValueAtTime(.07,t+len-.4);g.gain.linearRampToValueAtTime(0,t+len);o.connect(f);f.connect(g);g.connect(master);o.start(t);o.stop(t+len);});}
+  function pluck(t,freq){const o=off.createOscillator(),g=off.createGain();o.type="square";o.frequency.value=freq;const f=off.createBiquadFilter();f.type="lowpass";f.frequency.value=2200;env(g,t,.003,.12,.18);o.connect(f);f.connect(g);g.connect(master);o.start(t);o.stop(t+.25);}
+  // F minor-ish progression: Fm7 – Dbmaj7 – Abmaj7 – Eb7 (Hz roots approx)
+  const chords=[[174.61,207.65,261.63,311.13],[138.59,174.61,207.65,261.63],[207.65,261.63,311.13,392.0],[155.56,196.0,233.08,311.13]];
+  const logNotes=[87.31,87.31,103.83,87.31,77.78,87.31,116.54,103.83]; // F2 F2 Ab2 F2 Eb2 F2 Bb2 Ab2
+  for(let bar=0;bar<bars;bar++){
+    const bt=bar*4*beat, full=bar>=2;
+    pad(bt,chords[bar%4],4*beat);
+    for(let s=0;s<16;s++){
+      const t=bt+s*step;
+      if(s%2===0) shaker(t, s%4===2?.16:.09); else shaker(t,.05);
+      if(full && [0,7,10].includes(s)) kick(t);            // sparse, syncopated kick — not four-on-the-floor
+      if(!full && s===0) kick(t);
+      if(full && [3,6,11,14].includes(s)) logDrum(t, logNotes[(bar*4+[3,6,11,14].indexOf(s))%8]);
+      if(bar>=4 && [2,5,9,12,15].includes(s)) pluck(t, chords[bar%4][s%4]*2);
+    }
+  }
+  return await off.startRendering();
+}
+
+// ---------- Analysis ----------
+function mono(buf){const a=buf.getChannelData(0);if(buf.numberOfChannels<2)return a;const b=buf.getChannelData(1),o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=(a[i]+b[i])/2;return o;}
+function estimateTempo(x,sr){
+  const hop=Math.floor(sr*.01), frames=Math.floor(x.length/hop), env=new Float32Array(frames);
+  for(let i=0;i<frames;i++){let s=0;for(let j=0;j<hop;j+=8){const v=x[i*hop+j]||0;s+=v*v;}env[i]=Math.sqrt(s/(hop/8));}
+  const onset=new Float32Array(frames);for(let i=1;i<frames;i++)onset[i]=Math.max(0,env[i]-env[i-1]);
+  let best={bpm:112,score:-1};
+  for(let bpm=70;bpm<=150;bpm+=.5){const lag=Math.round(6000/bpm);let sc=0;for(let i=0;i+lag<frames;i++)sc+=onset[i]*onset[i+lag];if(sc>best.score)best={bpm,score:sc};}
+  // Prefer the musically common range for the niche when octave-ambiguous
+  if(best.bpm<85)best.bpm*=2; if(best.bpm>140)best.bpm/=2;
+  return Math.round(best.bpm);
+}
+function estimateKey(x,sr){
+  const names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const chroma=new Array(12).fill(0);
+  const seg=Math.floor(sr*.5), step=Math.floor(sr*1.0);
+  for(let start=0;start+seg<x.length;start+=step){
+    for(let pc=0;pc<12;pc++){
+      for(let oct=2;oct<=5;oct++){
+        const freq=440*Math.pow(2,(pc-9)/12+(oct-4));
+        let re=0,im=0;const w=2*Math.PI*freq/sr;
+        for(let i=0;i<seg;i+=4){const v=x[start+i];re+=v*Math.cos(w*i);im+=v*Math.sin(w*i);}
+        chroma[pc]+=Math.sqrt(re*re+im*im);
+      }
+    }
+  }
+  const major=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const minor=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  let best={key:"F minor",score:-1e9};
+  for(let root=0;root<12;root++)for(const [mode,prof] of [["major",major],["minor",minor]]){
+    let sc=0;for(let i=0;i<12;i++)sc+=chroma[(root+i)%12]*prof[i];
+    if(sc>best.score)best={key:names[root]+" "+mode,score:sc};
+  }
+  return best.key;
+}
+function sections(x,sr,dur){
+  const n=8,out=[];
+  for(let i=0;i<n;i++){const a=Math.floor(x.length*i/n),b=Math.floor(x.length*(i+1)/n);let s=0;for(let j=a;j<b;j+=16)s+=x[j]*x[j];out.push({t:dur*i/n,rms:Math.sqrt(s/Math.max(1,(b-a)/16))});}
+  const max=Math.max(...out.map(o=>o.rms),.0001);out.forEach(o=>o.level=o.rms/max);return out;
+}
+function drumGrid(x,sr,bpm){
+  const stepDur=60/bpm/4, grid=new Array(16).fill(0), counts=new Array(16).fill(0);
+  const hop=Math.floor(sr*.01);let prev=0;
+  for(let i=0;i*hop<x.length;i++){let s=0;for(let j=0;j<hop;j+=8){const v=x[i*hop+j]||0;s+=v*v;}const e=Math.sqrt(s/(hop/8));const on=Math.max(0,e-prev);prev=e;const pos=Math.floor((i*hop/sr)/stepDur)%16;grid[pos]+=on;counts[pos]++;}
+  const max=Math.max(...grid,.0001);return grid.map((v,i)=>({step:i+1,strength:v/max}));
+}
+function analyse(buf){
+  const x=mono(buf),sr=buf.sampleRate,dur=buf.duration;
+  const bpm=estimateTempo(x,sr), key=estimateKey(x,sr), secs=sections(x,sr,dur), grid=drumGrid(x,sr,bpm);
+  let peak=0,rms=0;for(let i=0;i<x.length;i+=8){peak=Math.max(peak,Math.abs(x[i]));rms+=x[i]*x[i];}rms=Math.sqrt(rms/(x.length/8));
+  return {dur,bpm,key,secs,grid,peak,rms,energy:rms>.12?"High":rms>.05?"Medium":"Low"};
+}
+function drawWave(buf){
+  const c=$("wave"),g=c.getContext("2d"),x=mono(buf);g.clearRect(0,0,c.width,c.height);
+  g.strokeStyle="#ffb02e";g.lineWidth=2;g.beginPath();
+  const per=Math.floor(x.length/c.width);
+  for(let i=0;i<c.width;i++){let mn=1,mx=-1;for(let j=0;j<per;j+=Math.max(1,Math.floor(per/40))){const v=x[i*per+j]||0;mn=Math.min(mn,v);mx=Math.max(mx,v);}g.moveTo(i,(1-mx)*c.height/2);g.lineTo(i,(1-mn)*c.height/2);}
+  g.stroke();
+}
+function renderGrid(grid){
+  const strong=grid.filter(g=>g.strength>.55).map(g=>g.step);
+  let html="<div>Onsets</div>"+grid.map(g=>`<div class="cell ${g.strength>.55?"on":g.strength>.3?"on2":""}" title="Step ${g.step}: ${Math.round(g.strength*100)}%"></div>`).join("");
+  html+="<div>Step</div>"+grid.map(g=>`<div style="text-align:center">${g.step}</div>`).join("");
+  $("drumGrid").innerHTML=html; return strong;
+}
+function breakdownHTML(a){
+  const strong=a.grid.filter(g=>g.strength>.55).map(g=>g.step);
+  const introEnd=a.secs.find(s=>s.level>.75);
+  const rows=[
+    ["0:00","Opening texture",`The track opens at ${Math.round(a.secs[0].level*100)}% of its peak section energy, so the arrangement likely starts sparse and adds layers rather than arriving at full intensity.`,"likely"],
+    [introEnd?fmt(introEnd.t):fmt(a.dur/4),"Energy lift",`Section energy reaches its strongest band around here. Producers usually mark this point by adding drums, bass movement or a brighter top layer.`,"likely"],
+    [fmt(a.dur/2),"Groove core",`Tempo is estimated at ${a.bpm} BPM. Strong onset steps in the folded bar are ${strong.length?strong.join(", "):"spread across the bar"}, which suggests ${strong.includes(1)&&strong.length<=5?"a sparse, syncopated kick placement rather than four-on-the-floor":"a denser rhythmic pattern"}. Space between hits is part of the groove.`,"possible"],
+    [fmt(a.dur/2),"Low-end movement",isDemo?"In this demo the log-drum style bass is synthesised with pitch-dropping sine hits answering the kick off the beat, moving around F, Ab, Eb and Bb. That call-and-response is the Amapiano engine.":"Low-frequency movement is inferred from onset and energy patterns only. If this is Amapiano or Afrobeats, listen for log-drum style pitch-dropping bass hits answering the kick off the beat.","possible"],
+    [fmt(a.dur*.75),"Harmony",`Key is estimated as ${a.key} from chroma energy. Treat this as a starting point for recreation, not a transcription. Chord roots and exact voicings need human confirmation.`,"possible"],
+    [fmt(Math.max(0,a.dur-4)),"Mix and finish",`Overall energy reads ${a.energy.toLowerCase()} with peak ${a.peak.toFixed(2)}. The likely mix priority is groove clarity: drums and bass forward, harmony supporting, top layers adding motion without crowding the low end.`,"likely"],
+  ];
+  return "<ul>"+rows.map(r=>`<li><strong>${r[0]} · ${r[1]}</strong> <span class="tag ${r[3]}">${r[3]}</span><br>${r[2]}</li>`).join("")+"</ul>";
+}
+function recipeHTML(a){
+  return `<ol>
+    <li>Set the session to about <strong>${a.bpm} BPM</strong> and start in <strong>${a.key}</strong> <span class="tag possible">possible</span>.</li>
+    <li>Program a sparse kick first. Leave gaps; do not default to four-on-the-floor. Let shakers or hats carry the continuous motion.</li>
+    <li>Add log-drum style bass as pitch-dropping sine hits that answer the kick off the beat, moving between chord roots rather than sitting on one note.</li>
+    <li>Lay a simple repeating chord loop underneath, filtered warm, so the drums stay the main event.</li>
+    <li>Introduce layers in sections: texture first, groove second, brighter plucks or vocals last. Energy should step up, not start at maximum.</li>
+    <li>Mix for groove clarity: kick and log drum forward, harmony tucked, top percussion wide and light. Check the low end in mono.</li>
+  </ol>`;
+}
+async function loadBuffer(buf,label,demo){
+  buffer=buf;isDemo=!!demo;pausedAt=0;
+  $("status").textContent="Analysing "+label+" locally in your browser…";
+  await new Promise(r=>setTimeout(r,30));
+  analysis=analyse(buf);drawWave(buf);renderGrid(analysis.grid);
+  $("stDur").textContent=fmt(analysis.dur);$("stBpm").textContent=analysis.bpm+" BPM";$("stKey").textContent=analysis.key;$("stEnergy").textContent=analysis.energy;
+  $("breakdown").innerHTML=breakdownHTML(analysis);$("recipe").innerHTML=recipeHTML(analysis);
+  $("playBtn").disabled=false;$("speakBtn").disabled=false;
+  $("status").textContent=label+" analysed. Ask a question below, or press “Speak the breakdown”.";
+  addMsg("Analysis complete: "+analysis.bpm+" BPM, key estimate "+analysis.key+", duration "+fmt(analysis.dur)+". Ask me why the groove feels like that, what the log drums are doing, or how to recreate it.","coach");
+}
+
+// ---------- Playback ----------
+$("playBtn").onclick=async()=>{
+  if(!buffer)return;const ac=ctx();await ac.resume();
+  if(playing){pausedAt=(ac.currentTime-startedAt)%buffer.duration;source.stop();playing=false;$("playBtn").textContent="Play / pause";return;}
+  source=ac.createBufferSource();source.buffer=buffer;source.connect(ac.destination);source.loop=isDemo;
+  startedAt=ac.currentTime-pausedAt;source.start(0,pausedAt%buffer.duration);playing=true;$("playBtn").textContent="Pause";
+  source.onended=()=>{if(!isDemo){playing=false;pausedAt=0;}};
+};
+$("demoBtn").onclick=async()=>{$("demoBtn").disabled=true;$("status").textContent="Synthesising the Amapiano-style demo loop in your browser…";try{const buf=await makeDemo();await loadBuffer(buf,"Built-in demo loop",true);}finally{$("demoBtn").disabled=false;}};
+$("fileInput").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const ab=await f.arrayBuffer();const buf=await ctx().decodeAudioData(ab);await loadBuffer(buf,f.name,false);}
+  catch(err){$("status").textContent="Could not decode that file. Try WAV, MP3, M4A or OGG.";}
+};
+
+// ---------- Q&A ----------
+function answer(qRaw){
+  const q=qRaw.toLowerCase();
+  if(!analysis)return "Load the demo loop or a track first, then I can answer from the analysis.";
+  const a=analysis,strong=a.grid.filter(g=>g.strength>.55).map(g=>g.step);
+  if(q.includes("log drum"))return isDemo?"In this demo, the log drums are pitch-dropping sine hits placed off the beat, answering the kick and moving between F, Ab, Eb and Bb. That movement is what makes the bass feel melodic instead of static. Confidence: detected in the demo synthesis, because we generated it.":"I cannot isolate log drums from a mixed track with certainty. What I can say is that the low-end onset pattern is consistent with off-beat bass answers to the kick. Listen for pitch-dropping sine hits between kick hits; that call-and-response is the log-drum signature. Confidence: possible.";
+  if(q.includes("kick"))return "Strong onset steps in the folded 16-step bar are "+(strong.length?strong.join(", "):"spread out")+". That points to a sparse, syncopated placement rather than a kick on every beat. The gaps matter: shakers carry motion while the kick leaves room for the log drum to answer. Confidence: possible, from onset heuristics.";
+  if(q.includes("groove")||q.includes("feel"))return "The groove comes from contrast: continuous shaker motion on top, sparse kick hits underneath, and bass movement in the gaps. At about "+a.bpm+" BPM there is enough space between hits for syncopation to register as bounce rather than clutter. Confidence: likely.";
+  if(q.includes("recreate")||q.includes("remake")||q.includes("recipe"))return "Start at "+a.bpm+" BPM in "+a.key+". Program a sparse kick, add continuous shakers, then pitch-dropping log-drum bass answering off the beat. Keep chords simple and warm underneath, add brighter layers in sections, and mix kick and bass forward. The full step-by-step recipe is on the page.";
+  if(q.includes("key")||q.includes("chord")||q.includes("harmony"))return "Key estimate is "+a.key+", from chroma energy across the track. Treat it as a recreation starting point, not a transcription. Exact chord voicings need human confirmation. Confidence: possible.";
+  if(q.includes("tempo")||q.includes("bpm"))return "Tempo estimate is "+a.bpm+" BPM, from onset autocorrelation. Half-time and double-time readings are possible in sparse grooves, so check it against the kick feel. Confidence: likely.";
+  if(q.includes("structure")||q.includes("section")||q.includes("arrangement"))return "Section energy starts at "+Math.round(a.secs[0].level*100)+"% of peak and builds across the track, which suggests a layered intro rather than full intensity from bar one. The timestamped breakdown on the page marks the main lifts. Confidence: likely.";
+  if(q.includes("mix"))return "Overall energy reads "+a.energy.toLowerCase()+". The likely mix priority is groove clarity: kick and log drum forward, harmony supporting, top percussion light and wide. I cannot measure individual stem levels from a stereo mix, so this is inference. Confidence: likely.";
+  return "From the analysis: "+a.bpm+" BPM, key estimate "+a.key+", "+a.energy.toLowerCase()+" energy, strong onset steps "+(strong.length?strong.join(", "):"spread across the bar")+". Ask me about the groove, kick pattern, log drums, harmony, structure, mix or recreation recipe and I will go deeper.";
+}
+function addMsg(text,who){const d=document.createElement("div");d.className="msg"+(who==="you"?" you":"");d.textContent=text;$("chat").appendChild(d);$("chat").scrollTop=$("chat").scrollHeight;}
+function speak(text){if(!("speechSynthesis" in window)){$("voiceStatus").textContent="Speech synthesis is not supported in this browser. Typed answers still work.";return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.02;speechSynthesis.speak(u);}
+function ask(q){if(!q.trim())return;addMsg(q,"you");const a=answer(q);addMsg(a,"coach");speak(a);}
+$("askBtn").onclick=()=>{ask($("q").value);$("q").value="";};
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")$("askBtn").click();});
+document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>ask(b.textContent));
+$("speakBtn").onclick=()=>{if(!analysis)return;const a=analysis;speak("Production breakdown. Tempo estimate "+a.bpm+" BPM. Key estimate "+a.key+". The groove is built on continuous top percussion, sparse kick placement and bass movement in the gaps. Energy builds in sections rather than starting at maximum. For recreation, start with a sparse kick, add shakers, then pitch-dropping log drum bass answering off the beat, with simple warm chords underneath.");};
+$("stopSpeakBtn").onclick=()=>{if("speechSynthesis" in window)speechSynthesis.cancel();};
+$("micBtn").onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("voiceStatus").textContent="Speech recognition is not supported in this browser. Type your question instead — spoken answers still work.";return;}
+  const r=new SR();r.lang="en-GB";r.interimResults=false;
+  $("voiceStatus").textContent="Listening… ask your question.";
+  r.onresult=e=>{const t=e.results[0][0].transcript;$("voiceStatus").textContent="Heard: "+t;ask(t);};
+  r.onerror=()=>{$("voiceStatus").textContent="Voice input failed or was blocked. Type your question instead.";};
+  r.start();
+};
+</script>
+</body>
+</html>
