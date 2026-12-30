@@ -6,7 +6,7 @@ export default function handler(req, res) {
   res.setHeader("Content-Type", "text/xml");
   res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Say voice="Polly.Amy">Welcome to Groove Breakdown, your voice first producer coach. Ask me about a track's groove, kick pattern, log drums, harmony, or how to recreate it.</Say>
+  <Say voice="Polly.Amy">Welcome to Another Banger, your voice first producer coach. Ask me about a track's groove, kick pattern, log drums, harmony, or how to recreate it.</Say>
   <Gather input="speech" action="${base}/api/voice-answer" method="POST" speechTimeout="auto">
     <Say voice="Polly.Amy">What would you like to know?</Say>
   </Gather>

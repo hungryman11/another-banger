@@ -52,3 +52,13 @@ Lead niche: Amapiano/Afrobeats, where log drums, shakers and sparse kick placeme
 ## Run locally
 
 Any static server, e.g. `npx serve .` — microphone and speech features need HTTPS or localhost.
+
+## V2 (submission candidate, built 30 Dec 2026)
+
+Isaac decided to submit V2 instead of V1. **Not submitted yet.**
+
+- **Catalogue search:** Apple iTunes Search API via backend proxy (`api/search.js`), keyless, ~20 calls/minute guidance. Results show artwork, a store link beside each preview (Apple terms: previews/artwork are promotional content, proximate to a store badge/link, not for entertainment), and an Analyse button. 30-second previews are decoded and analysed transiently in the browser; nothing is stored or downloaded.
+- **Why not Spotify/YouTube/Deezer audio:** Spotify closed audio-features, audio-analysis and preview URLs to new apps on 27 Nov 2024. YouTube API policies prohibit downloading/storing audiovisual content and separating audio components. Deezer's current developer terms reserve API access to expressly approved developers for non-commercial use, with 30-second extracts and no offline storage. `api/spotify-search.js` provides the backend-held-credentials architecture for Spotify metadata-only enrichment if keys are later supplied; it returns 501 until configured.
+- **UI:** minimal futuristic instrument panel — glassy surfaces, fade transitions, restrained glow, waveform, drum grid, sections timeline, chroma note-energy view, voice coach present.
+- **Teaching mode:** Beginner (plain language) / Producer (exact steps, patterns, processing) toggle over the same analysis, plus per-effect recreation recipes: groove, log-drum movement, warm chord bed, section lift, clean low end.
+- **Still heuristic:** no stem separation or transcription model yet; confidence labels remain. Pretrained models are the next layer, not claimed here.

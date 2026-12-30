@@ -30,16 +30,36 @@ li{margin:8px 0;line-height:1.5;color:#e6e8ef}.muted{color:var(--muted);line-hei
 .msg{padding:11px 13px;border-radius:12px;line-height:1.5;background:#0f1219;border:1px solid var(--line)}.msg.you{background:#2a2110;border-color:#4a3a14;align-self:flex-end}
 .chips button{padding:7px 11px;font-size:13px}
 footer{color:var(--muted);margin-top:26px;line-height:1.6}
+
+/* V2 futuristic instrument panel */
+body{background:radial-gradient(900px 480px at 85% -10%,rgba(53,208,186,.16),transparent),radial-gradient(800px 420px at 0% 0%,rgba(255,176,46,.14),transparent),#07090f}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.018));backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);animation:fadeUp .7s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{background:linear-gradient(90deg,#fff,#ffd88a 55%,#35d0ba);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{transition:.25s}button:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,176,46,.25)}
+.result{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid rgba(255,255,255,.09);border-radius:14px;margin:8px 0;background:rgba(255,255,255,.03);animation:fadeUp .45s ease both}
+.result img{width:52px;height:52px;border-radius:10px}.result .meta{flex:1;min-width:0}.result b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sections{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:8px}.sec{flex:1;background:linear-gradient(180deg,#35d0ba,#ffb02e);border-radius:6px 6px 2px 2px;min-height:6px;opacity:.85}
+.chroma{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:8px}.note{text-align:center;font-size:11px;color:var(--muted)}.note i{display:block;height:44px;background:rgba(255,255,255,.06);border-radius:6px;position:relative;overflow:hidden}.note i b{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(180deg,#ffb02e,#ff7a59)}
+.modeToggle button.active{background:var(--accent);color:#171106}
+.effect{border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px;margin:8px 0;background:rgba(255,255,255,.025)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <span class="badge">Twilio Voice AI Hackathon concept · MVP</span>
+  <span class="badge">Twilio Voice AI Hackathon · V2</span>
   <h1>Another Banger</h1>
-  <p class="lede">A voice-first producer coach. Load a track — or use the built-in Amapiano-style demo loop, synthesised in your browser — and get a timestamped production breakdown: groove, kick placement, log-drum movement, harmony, layers and mix choices. Then ask questions by voice or text and hear the answer spoken back.</p>
+  <p class="lede">A voice-first producer coach. Search the catalogue for a licensed 30-second preview, upload a track, or use the built-in Amapiano-style demo loop, and get a timestamped production breakdown: groove, kick placement, log-drum movement, harmony, layers and mix choices. Then ask questions by voice or text and hear the answer spoken back.</p>
   <p class="muted small">Honesty rule: every claim is labelled <span class="tag">detected</span> <span class="tag likely">likely</span> or <span class="tag possible">possible</span>. This tool infers production choices from audio; it cannot know exactly what happened in the studio.</p>
 
-  <div class="grid">
+  
+  <section class="card" style="margin-top:20px">
+    <h2>Search the catalogue</h2>
+    <p class="muted small">Licensed 30-second previews via the Apple iTunes Search API, proxied by our backend. Previews are analysed transiently in your browser, never stored or downloaded. Preview and artwork are promotional content; use the store link beside each result to hear the full track.</p>
+    <div class="row"><input type="text" id="searchQ" placeholder="Search a song or artist — try Tems, Kabza De Small, Jon Bellion…"><button id="searchBtn">Search</button></div>
+    <div id="results"><p class="muted small">Search results will appear here with artwork, store link and an Analyse preview button.</p></div>
+  </section>
+<div class="grid">
     <section class="card">
       <h2>1 · Load audio</h2>
       <div class="row">
@@ -59,7 +79,7 @@ footer{color:var(--muted);margin-top:26px;line-height:1.6}
       </div>
       <h3>Drum grid heuristic <span class="tag possible">possible</span></h3>
       <p class="muted small">Onset energy folded into one 16-step bar. Bright cells are stronger detected onsets, not a transcription.</p>
-      <div class="drumgrid" id="drumGrid"></div>
+      <div class="drumgrid" id="drumGrid"></div><h3>Sections timeline <span class="tag likely">likely</span></h3><div class="sections" id="sections"></div><h3>Note energy (chroma) <span class="tag possible">possible</span></h3><div class="chroma" id="chroma"></div>
     </section>
 
     <section class="card">
@@ -85,24 +105,24 @@ footer{color:var(--muted);margin-top:26px;line-height:1.6}
   </div>
 
   <section class="card" style="margin-top:16px">
-    <h2>3 · Production breakdown</h2>
+    <h2>3 · Production breakdown</h2><div class="row modeToggle"><button id="modeBeginner" class="secondary active">Beginner mode</button><button id="modeProducer" class="secondary">Producer mode</button><span class="muted small">Same analysis, two depths. Production stays technical; the explanation does not have to look intimidating.</span></div>
     <div id="breakdown"><p class="muted">Your timestamped breakdown will appear here after analysis.</p></div>
   </section>
 
   <section class="card" style="margin-top:16px">
-    <h2>Recreation recipe</h2>
+    <h2>Recreation recipe — do this if you want this sound</h2><div id="effects"></div>
     <div id="recipe"><p class="muted">A step-by-step recipe for recreating the feel will appear here.</p></div>
   </section>
 
   <footer>
     <p><strong>Twilio status:</strong> integration-ready, not yet connected. This deployment includes TwiML webhook stubs (<code>/api/twiml</code>, <code>/api/voice-answer</code>) for a future Twilio Voice number with speech gathering. No Twilio account, number or payment has been created. Browser voice is the live path in this MVP.</p>
-    <p>Built for the Twilio Voice AI Hackathon. Analysis runs locally in your browser; uploaded audio is not sent to a server.</p>
+    <p>Built for the Twilio Voice AI Hackathon. Analysis runs locally in your browser; uploaded audio and catalogue previews are not stored. Catalogue previews and artwork via Apple iTunes Search API promotional content, with store links beside results.</p>
   </footer>
 </div>
 
 <script>
 const $=id=>document.getElementById(id);
-let audioCtx=null, buffer=null, source=null, playing=false, startedAt=0, pausedAt=0, analysis=null, isDemo=false;
+let audioCtx=null, buffer=null, source=null, playing=false, startedAt=0, pausedAt=0, analysis=null, isDemo=false, mode="beginner", currentMeta=null;
 
 function ctx(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
 function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+String(s).padStart(2,"0");}
@@ -171,7 +191,7 @@ function estimateKey(x,sr){
     let sc=0;for(let i=0;i<12;i++)sc+=chroma[(root+i)%12]*prof[i];
     if(sc>best.score)best={key:names[root]+" "+mode,score:sc};
   }
-  return best.key;
+  return {key:best.key,chroma};
 }
 function sections(x,sr,dur){
   const n=8,out=[];
@@ -186,9 +206,9 @@ function drumGrid(x,sr,bpm){
 }
 function analyse(buf){
   const x=mono(buf),sr=buf.sampleRate,dur=buf.duration;
-  const bpm=estimateTempo(x,sr), key=estimateKey(x,sr), secs=sections(x,sr,dur), grid=drumGrid(x,sr,bpm);
+  const bpm=estimateTempo(x,sr), keyObj=estimateKey(x,sr), key=keyObj.key, secs=sections(x,sr,dur), grid=drumGrid(x,sr,bpm);
   let peak=0,rms=0;for(let i=0;i<x.length;i+=8){peak=Math.max(peak,Math.abs(x[i]));rms+=x[i]*x[i];}rms=Math.sqrt(rms/(x.length/8));
-  return {dur,bpm,key,secs,grid,peak,rms,energy:rms>.12?"High":rms>.05?"Medium":"Low"};
+  return {dur,bpm,key,chroma:keyObj.chroma,secs,grid,peak,rms,energy:rms>.12?"High":rms>.05?"Medium":"Low"};
 }
 function drawWave(buf){
   const c=$("wave"),g=c.getContext("2d"),x=mono(buf);g.clearRect(0,0,c.width,c.height);
@@ -204,6 +224,14 @@ function renderGrid(grid){
   $("drumGrid").innerHTML=html; return strong;
 }
 function breakdownHTML(a){
+  if(mode==="beginner"){
+    const strong=a.grid.filter(g=>g.strength>.55).map(g=>g.step);
+    return `<ul>
+    <li><strong>The feel</strong> <span class="tag likely">likely</span><br>About ${a.bpm} beats per minute, in ${a.key}. The bounce comes from space: continuous shakers on top, sparse drum hits underneath, bass moving in the gaps.</li>
+    <li><strong>The drums</strong> <span class="tag possible">possible</span><br>Strongest hits land on steps ${strong.length?strong.join(", "):"spread across the bar"} of a 16-step bar. It is not a kick on every beat; the gaps are where the groove lives.</li>
+    <li><strong>The build</strong> <span class="tag likely">likely</span><br>Energy starts around ${Math.round(a.secs[0].level*100)}% of its peak and steps up in sections. Layers arrive one at a time instead of everything at once.</li>
+    <li><strong>To recreate it</strong><br>Start with the drum pattern, add shakers, then a moving bassline that answers the kick. Keep chords simple underneath. Switch to Producer mode for exact steps.</li></ul>`;
+  }
   const strong=a.grid.filter(g=>g.strength>.55).map(g=>g.step);
   const introEnd=a.secs.find(s=>s.level>.75);
   const rows=[
@@ -226,13 +254,27 @@ function recipeHTML(a){
     <li>Mix for groove clarity: kick and log drum forward, harmony tucked, top percussion wide and light. Check the low end in mono.</li>
   </ol>`;
 }
+
+function effectsHTML(a){
+  const fx=[
+    ["Groove / bounce","Sparse kick + continuous shakers + bass in the gaps. Leave silence where a beginner would add another hit.",`Producer: ${a.bpm} BPM, strong onset steps ${a.grid.filter(g=>g.strength>.55).map(g=>g.step).join(", ")||"spread"}; swing shakers lightly, keep kick mono and short.`],
+    ["Log-drum movement","Pitch-dropping bass hits that answer the kick off the beat and move between chord roots, so bass feels melodic.",`Producer: sine/triangle pitch envelope down a fourth to root notes around ${a.key}; short decay, sidechain lightly to kick.`],
+    ["Warm chord bed","A simple repeating chord loop, filtered warm, sitting under the drums instead of competing with them.",`Producer: start in ${a.key}; low-pass the pad, slow attack, chords change once per bar or slower.`],
+    ["Section lift","Add one layer at a time: texture, groove, then brighter top lines. Energy steps up rather than starting at maximum.",`Producer: section energy ${a.secs.map(s=>Math.round(s.level*100)+"%").join(" → ")}; automate filter and add percussion at lifts.`],
+    ["Clean low end","Kick and bass forward, everything else tucked. Check in mono so the groove survives phone speakers.",`Producer: peak ${a.peak.toFixed(2)}, energy ${a.energy.toLowerCase()}; high-pass non-bass layers, keep log drum centred.`],
+  ];
+  return fx.map(f=>`<div class="effect"><strong>${f[0]}</strong><br>${mode==="producer"?f[2]:f[1]}</div>`).join("");
+}
+function renderSections(a){$("sections").innerHTML=a.secs.map(s=>`<div class="sec" style="height:${Math.max(8,s.level*64)}px" title="${fmt(s.t)} · ${Math.round(s.level*100)}%"></div>`).join("");}
+function renderChroma(a){const names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];const max=Math.max(...a.chroma,1);$("chroma").innerHTML=a.chroma.map((v,i)=>`<div class="note"><i><b style="height:${Math.round(v/max*100)}%"></b></i>${names[i]}</div>`).join("");}
+function rerender(){if(!analysis)return;renderSections(analysis);renderChroma(analysis);rerender();$("effects").innerHTML=effectsHTML(analysis);}
 async function loadBuffer(buf,label,demo){
   buffer=buf;isDemo=!!demo;pausedAt=0;
   $("status").textContent="Analysing "+label+" locally in your browser…";
   await new Promise(r=>setTimeout(r,30));
   analysis=analyse(buf);drawWave(buf);renderGrid(analysis.grid);
   $("stDur").textContent=fmt(analysis.dur);$("stBpm").textContent=analysis.bpm+" BPM";$("stKey").textContent=analysis.key;$("stEnergy").textContent=analysis.energy;
-  $("breakdown").innerHTML=breakdownHTML(analysis);$("recipe").innerHTML=recipeHTML(analysis);
+  renderSections(analysis);renderChroma(analysis);rerender();
   $("playBtn").disabled=false;$("speakBtn").disabled=false;
   $("status").textContent=label+" analysed. Ask a question below, or press “Speak the breakdown”.";
   addMsg("Analysis complete: "+analysis.bpm+" BPM, key estimate "+analysis.key+", duration "+fmt(analysis.dur)+". Ask me why the groove feels like that, what the log drums are doing, or how to recreate it.","coach");
@@ -285,6 +327,28 @@ $("micBtn").onclick=()=>{
   r.onerror=()=>{$("voiceStatus").textContent="Voice input failed or was blocked. Type your question instead.";};
   r.start();
 };
+
+// ---------- Catalogue search (iTunes previews via backend proxy) ----------
+async function doSearch(){
+  const q=$("searchQ").value.trim(); if(!q)return;
+  $("results").innerHTML='<p class="muted small">Searching catalogue…</p>';
+  try{
+    const r=await fetch('/api/search?q='+encodeURIComponent(q));
+    const d=await r.json();
+    if(!d.results||!d.results.length){$("results").innerHTML='<p class="muted small">No preview results. Try another spelling, or upload the track.</p>';return;}
+    $("results").innerHTML=d.results.map((t,i)=>`<div class="result"><img src="${t.artwork}" alt=""><div class="meta"><b>${t.title}</b><span class="muted small">${t.artist} · ${t.album||""}</span><br><a href="${t.storeUrl}" target="_blank" rel="noopener" style="color:var(--accent2)">Listen on Apple Music / iTunes</a></div><button data-i="${i}">Analyse 30s preview</button></div>`).join("");
+    document.querySelectorAll('#results button').forEach(b=>b.onclick=async()=>{
+      const t=d.results[+b.dataset.i]; currentMeta=t; b.disabled=true; b.textContent='Analysing…';
+      try{const ab=await (await fetch('/api/preview?url='+encodeURIComponent(t.previewUrl))).arrayBuffer();const buf=await ctx().decodeAudioData(ab);await loadBuffer(buf,t.title+' — '+t.artist+' (30s preview)',false);}
+      catch(e){$("status").textContent='Preview could not be decoded in this browser. Try the demo loop or upload the track.';}
+      finally{b.disabled=false;b.textContent='Analyse 30s preview';}
+    });
+  }catch(e){$("results").innerHTML='<p class="muted small">Catalogue search unavailable right now. Demo loop and upload still work.</p>';}
+}
+$("searchBtn").onclick=doSearch;
+$("searchQ").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch();});
+$("modeBeginner").onclick=()=>{mode="beginner";$("modeBeginner").classList.add("active");$("modeProducer").classList.remove("active");rerender();};
+$("modeProducer").onclick=()=>{mode="producer";$("modeProducer").classList.add("active");$("modeBeginner").classList.remove("active");rerender();};
 </script>
 </body>
 </html>

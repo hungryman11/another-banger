@@ -21,3 +21,6 @@ Recorded from Isaac Emokpaire, 30 Dec 2026. V2, not current MVP scope.
 - V1 (live): browser signal processing heuristics, confidence labels.
 - V2: pretrained stem separation + audio-to-MIDI transcription + music understanding models server-side, language-model explanation layer, catalogue search, teaching mode.
 - Later: proprietary labelled dataset for Amapiano/Afrobeats production breakdowns as the moat; no training on copyrighted catalogue without rights.
+
+## V2 build status — 30 Dec 2026
+Isaac chose V2 as the Twilio submission candidate. Built: iTunes preview catalogue search via backend proxy with store attribution, futuristic instrument-panel UI, beginner/producer teaching toggle, per-effect recipes, sections timeline and chroma view. Spotify route is backend-credentials-ready, metadata-only, disabled without keys. Stem separation/transcription models remain future work and are not claimed. Not submitted.
